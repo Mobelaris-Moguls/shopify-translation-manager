@@ -1,0 +1,19 @@
+services:
+  sbs-translation:
+    build: .
+    container_name: sbs-translation
+    environment:
+      - VITE_SHOPIFY_ACCESS_TOKEN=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
+      - VITE_SHOPIFY_STORE_DOMAIN=thankyou-485.myshopify.com
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.sbs-translation.rule=Host(`sbs-translation.loc`)"
+      - "traefik.http.routers.sbs-translation.entrypoints=web"
+      - "traefik.http.services.sbs-translation.loadbalancer.server.port=3000"
+    networks:
+      - traefik
+
+networks:
+  traefik:
+    name: local-dev
+    external: true

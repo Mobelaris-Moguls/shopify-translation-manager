@@ -1,0 +1,38 @@
+{
+  "name": "translation-manager",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@refinedev/core": "^4",
+    "@refinedev/react-router-v6": "^4",
+    "@tiptap/extension-link": "^2",
+    "@tiptap/react": "^2",
+    "@tiptap/starter-kit": "^2",
+    "class-variance-authority": "^0.7",
+    "clsx": "^2",
+    "lucide-react": "^0.460.0",
+    "react": "^18.3",
+    "react-dom": "^18.3",
+    "react-router-dom": "^6",
+    "sonner": "^1",
+    "tailwind-merge": "^2",
+    "zustand": "^4"
+  },
+  "devDependencies": {
+    "@types/node": "^20",
+    "@types/react": "^18.3",
+    "@types/react-dom": "^18.3",
+    "@vitejs/plugin-react": "^4",
+    "autoprefixer": "^10",
+    "postcss": "^8",
+    "tailwindcss": "^3",
+    "typescript": "^5",
+    "vite": "^5"
+  }
+}

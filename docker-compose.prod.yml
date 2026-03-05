@@ -1,0 +1,12 @@
+services:
+  sbs-translation:
+    build:
+      context: .
+      dockerfile: Dockerfile.prod
+      args:
+        VITE_SHOPIFY_ACCESS_TOKEN: ${VITE_SHOPIFY_ACCESS_TOKEN}
+        VITE_SHOPIFY_STORE_DOMAIN: ${VITE_SHOPIFY_STORE_DOMAIN}
+    container_name: sbs-translation
+    restart: unless-stopped
+    ports:
+      - "3050:80"
