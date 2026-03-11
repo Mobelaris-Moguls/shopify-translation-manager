@@ -11,9 +11,10 @@ export function TranslatePage() {
   const { activeLocale } = useTranslationStore();
 
   const resourceId = searchParams.get("id") || "";
+  const from = searchParams.get("from");
 
   const handleClose = () => {
-    navigate(`/resources/${type}`);
+    navigate(from === "sitemap" ? "/sitemap" : `/resources/${type}`);
   };
 
   return (

@@ -88,7 +88,7 @@ export function ResourceTable({ items, locale: _locale, onEdit, isLoading, isEnr
             </TableRow>
           ) : (
             items.map((item) => (
-              <TableRow key={item.resourceId}>
+              <TableRow key={item.resourceId} className="cursor-pointer" onClick={() => onEdit(item.resourceId)}>
                 <TableCell className="font-medium">{item.title}</TableCell>
                 <TableCell className="font-mono text-xs text-muted-foreground">
                   {item.handle || "—"}
@@ -115,7 +115,7 @@ export function ResourceTable({ items, locale: _locale, onEdit, isLoading, isEnr
                     size="sm"
                     variant="outline"
                     className="gap-1.5"
-                    onClick={() => onEdit(item.resourceId)}
+                    onClick={(e) => { e.stopPropagation(); onEdit(item.resourceId); }}
                   >
                     <Edit2 className="h-3 w-3" />
                     Translate

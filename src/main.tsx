@@ -2,6 +2,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { Refine } from "@refinedev/core";
+import routerBindings from "@refinedev/react-router-v6";
 import { Toaster } from "sonner";
 
 import { shopifyDataProvider } from "@/lib/refine/dataProvider";
@@ -10,14 +11,16 @@ import { DashboardPage } from "@/pages/dashboard/DashboardPage";
 import { ResourceListPage } from "@/pages/resources/ResourceListPage";
 import { TranslatePage } from "@/pages/resources/TranslatePage";
 import { SettingsPage } from "@/pages/settings/SettingsPage";
+import { SiteDirectoryPage } from "@/pages/sitemap/SiteDirectoryPage";
 
 import "@/index.css";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <BrowserRouter>
+    <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <Refine
         dataProvider={shopifyDataProvider}
+        routerProvider={routerBindings}
         resources={[
           { name: "locales" },
           { name: "products" },
@@ -30,8 +33,9 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
         options={{ syncWithLocation: false, warnWhenUnsavedChanges: false }}
       >
         <Routes>
-          <Route path="/" element={<Navigate to="/dashboard" replace />} />
+          <Route path="/" element={<Navigate to="/sitemap" replace />} />
           <Route element={<AppLayout />}>
+            <Route path="/sitemap" element={<SiteDirectoryPage />} />
             <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/resources/:type" element={<ResourceListPage />} />
             <Route path="/resources/:type/translate" element={<ResourceListPage />} />

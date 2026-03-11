@@ -12,6 +12,7 @@ interface CoverageStats {
 export function useTranslationCoverage(resourceType: string, locale: string) {
   const { data, isLoading } = useList<ResourceListItem>({
     resource: resourceType,
+    pagination: { pageSize: 250 },
     meta: { locale },
     queryOptions: { staleTime: 5 * 60 * 1000 },
   });

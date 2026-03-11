@@ -98,6 +98,7 @@ export function VariantEditor({
               targetValue={edits[option.id] ?? optionTranslatables[option.id]?.translations.find((t) => t.locale === locale)?.value ?? ""}
               onChange={(val) => setEdits((prev) => ({ ...prev, [option.id]: val }))}
               isOutdated={optionTranslatables[option.id]?.translations.find((t) => t.locale === locale)?.outdated}
+              locale={locale}
             />
           )}
 
@@ -109,6 +110,7 @@ export function VariantEditor({
               targetValue={edits[optionValue.id] ?? optionValueTranslatables[optionValue.id]?.translations.find((t) => t.locale === locale)?.value ?? ""}
               onChange={(val) => setEdits((prev) => ({ ...prev, [optionValue.id]: val }))}
               isOutdated={optionValueTranslatables[optionValue.id]?.translations.find((t) => t.locale === locale)?.outdated}
+              locale={locale}
             />
           )}
         </div>

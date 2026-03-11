@@ -7,8 +7,10 @@ import { VariantsList } from "./VariantsList";
 import { VariantEditor } from "./VariantEditor";
 import { Button } from "@/components/ui/button";
 import { getLocaleFlag } from "@/lib/shopify/types";
-import { Save, Loader2 } from "lucide-react";
+import { Save, Loader2, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { translateBatch } from "@/lib/gemini/client";
+import { useTranslationStore } from "@/store/translationStore";
 import type {
   TranslatableResource,
   TranslationInput,
@@ -50,10 +52,12 @@ interface ProductData extends TranslatableResource {
 export function TranslationEditor({ resourceId, locale, resourceType }: TranslationEditorProps) {
   const [edits, setEdits] = useState<Record<string, string>>({});
   const [isSaving, setIsSaving] = useState(false);
+  const [isTranslatingAll, setIsTranslatingAll] = useState(false);
   const [activeTab, setActiveTab] = useState<Tab>("fields");
   const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(null);
 
   const isProduct = resourceType === "products";
+  const hasApiKey = !!useTranslationStore((s) => s.geminiApiKey);
 
   const { data, isLoading } = useOne<ProductData>({
     resource: "resources",
@@ -140,6 +144,59 @@ export function TranslationEditor({ resourceId, locale, resourceType }: Translat
     return () => window.removeEventListener("keydown", handler);
   }, [handleSave, activeTab]);
 
+  const handleTranslateAll = useCallback(async () => {
+    if (!resource) return;
+    setIsTranslatingAll(true);
+    try {
+      const sourceContent = resource.translatableContent.filter(
+        (c) => !c.locale || c.locale === "en"
+      );
+      const translationMap: Record<string, string> = {};
+      for (const t of resource.translations) {
+        if (t.locale === locale) translationMap[t.key] = t.value;
+      }
+
+      const emptyFields = sortFields(sourceContent.map((c) => c.key))
+        .filter((key) => {
+          const current = edits[key] ?? translationMap[key] ?? "";
+          const source = sourceContent.find((c) => c.key === key);
+          return source?.value.trim() && !current.trim();
+        })
+        .map((key) => ({
+          key,
+          value: sourceContent.find((c) => c.key === key)!.value,
+          isRichText: RICH_TEXT_KEYS.has(key),
+        }));
+
+      if (emptyFields.length === 0) {
+        toast.info("All fields already have translations");
+        return;
+      }
+
+      const productTitle = sourceContent.find((c) => c.key === "title")?.value;
+      const productType = sourceContent.find((c) => c.key === "product_type")?.value;
+      const bodyHtml = sourceContent.find((c) => c.key === "body_html")?.value;
+      // Strip HTML and take first 200 chars for context summary
+      const bodySummary = bodyHtml
+        ? bodyHtml.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 200)
+        : undefined;
+      const results = await translateBatch({
+        fields: emptyFields,
+        targetLocale: locale,
+        productTitle,
+        productType,
+        bodySummary,
+      });
+
+      setEdits((prev) => ({ ...prev, ...results }));
+      toast.success(`Translated ${Object.keys(results).length} field${Object.keys(results).length === 1 ? "" : "s"}`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Translation failed");
+    } finally {
+      setIsTranslatingAll(false);
+    }
+  }, [resource, edits, locale]);
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-48">
@@ -221,6 +278,7 @@ export function TranslationEditor({ resourceId, locale, resourceType }: Translat
                 onChange={(val) => setEdits((prev) => ({ ...prev, [key]: val }))}
                 isOutdated={existing?.outdated}
                 isRichText={RICH_TEXT_KEYS.has(key)}
+                locale={locale}
               />
             );
           })}
@@ -229,6 +287,17 @@ export function TranslationEditor({ resourceId, locale, resourceType }: Translat
             <span className="text-xs text-muted-foreground">
               {Object.keys(edits).length} field{Object.keys(edits).length !== 1 ? "s" : ""} edited
             </span>
+            {hasApiKey && (
+              <Button
+                variant="outline"
+                onClick={handleTranslateAll}
+                disabled={isTranslatingAll}
+                className="gap-2"
+              >
+                {isTranslatingAll ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+                Translate Empty
+              </Button>
+            )}
             <Button onClick={handleSave} disabled={isSaving} className="gap-2">
               {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
               Save ({"\u2318"}S)

@@ -159,6 +159,7 @@ export function MetafieldSection({
                 onChange={(val) => setEdits((prev) => ({ ...prev, [metafield.id]: val }))}
                 isOutdated={isOutdated}
                 isRichText={RICH_TEXT_METAFIELDS.has(nsKey)}
+                locale={locale}
               />
             );
           })}

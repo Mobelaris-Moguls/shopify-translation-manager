@@ -15,6 +15,10 @@ interface TranslationStore {
   openEditor: (resourceId: string, resourceType: string) => void;
   closeEditor: () => void;
 
+  // Gemini AI translation API key (stored in localStorage)
+  geminiApiKey: string;
+  setGeminiApiKey: (key: string) => void;
+
   // Pending edits: resourceId -> { key -> value }
   pendingEdits: Record<string, Record<string, string>>;
   setPendingEdit: (resourceId: string, key: string, value: string) => void;
@@ -29,6 +33,9 @@ export const useTranslationStore = create<TranslationStore>()(
 
       enabledLocales: ["de", "fr", "es", "it", "nl", "da", "sv", "no", "fi", "pl"],
       setEnabledLocales: (locales) => set({ enabledLocales: locales }),
+
+      geminiApiKey: "",
+      setGeminiApiKey: (key) => set({ geminiApiKey: key }),
 
       editingResourceId: null,
       editingResourceType: null,
@@ -60,6 +67,7 @@ export const useTranslationStore = create<TranslationStore>()(
       partialize: (state) => ({
         activeLocale: state.activeLocale,
         enabledLocales: state.enabledLocales,
+        geminiApiKey: state.geminiApiKey,
       }),
     }
   )

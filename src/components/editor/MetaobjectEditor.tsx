@@ -112,6 +112,7 @@ export function MetaobjectEditor({
             onChange={(val) => setEdits((prev) => ({ ...prev, [key]: val }))}
             isOutdated={existing?.outdated}
             isRichText={RICH_TEXT_FIELDS.has(key)}
+            locale={locale}
           />
         );
       })}

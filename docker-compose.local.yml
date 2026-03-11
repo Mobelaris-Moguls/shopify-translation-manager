@@ -1,10 +1,14 @@
 services:
   sbs-translation:
-    build: .
+    image: node:20-alpine
     container_name: sbs-translation
-    environment:
-      - VITE_SHOPIFY_ACCESS_TOKEN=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
-      - VITE_SHOPIFY_STORE_DOMAIN=thankyou-485.myshopify.com
+    working_dir: /app
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
+    volumes:
+      - .:/app
+      - sbs_node_modules:/app/node_modules
+    env_file:
+      - .env.local
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.sbs-translation.rule=Host(`sbs-translation.loc`)"
@@ -12,6 +16,9 @@ services:
       - "traefik.http.services.sbs-translation.loadbalancer.server.port=3000"
     networks:
       - traefik
+
+volumes:
+  sbs_node_modules:
 
 networks:
   traefik:

@@ -1,6 +1,6 @@
 import { useParams, useNavigate } from "react-router-dom";
 import { useList } from "@refinedev/core";
-import { useState } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { ResourceTable } from "@/components/resources/ResourceTable";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
@@ -8,7 +8,7 @@ import { useTranslationStore } from "@/store/translationStore";
 import { useProductEnrichment } from "@/hooks/useProductEnrichment";
 import { getLocaleFlag } from "@/lib/shopify/types";
 import type { ResourceListItem } from "@/lib/shopify/types";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
 
 const RESOURCE_LABELS: Record<string, string> = {
   products: "Products",
@@ -27,21 +27,35 @@ export function ResourceListPage() {
   const [cursor, setCursor] = useState<string | undefined>();
   const [cursorStack, setCursorStack] = useState<string[]>([]);
   const [statusFilter, setStatusFilter] = useState<"all" | "missing" | "partial" | "complete">("all");
+  const [nameFilter, setNameFilter] = useState("");
+  const [debouncedNameFilter, setDebouncedNameFilter] = useState("");
 
-  const { data, isLoading } = useList<ResourceListItem>({
+  // Debounce name filter and reset cursor when it changes
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setDebouncedNameFilter(nameFilter);
+      setCursor(undefined);
+      setCursorStack([]);
+    }, 300);
+    return () => clearTimeout(t);
+  }, [nameFilter]);
+
+  const { data, isLoading, isFetching } = useList<ResourceListItem>({
     resource: type,
     pagination: { pageSize: PAGE_SIZE },
-    meta: { locale: activeLocale, cursor },
+    meta: { locale: activeLocale, cursor, nameFilter: debouncedNameFilter },
   });
 
-  const items = (data?.data ?? []) as ResourceListItem[];
+  const isSearching = isFetching && !!debouncedNameFilter;
+  const items = useMemo(() => (data?.data ?? []) as ResourceListItem[], [data?.data]);
   const pageInfo = (data as { pageInfo?: { hasNextPage: boolean; endCursor?: string } })?.pageInfo;
 
   const { enrichedItems, isEnriching } = useProductEnrichment(items, activeLocale, type);
   const displayItems = enrichedItems.length > 0 ? enrichedItems : items;
 
-  const filteredItems =
-    statusFilter === "all" ? displayItems : displayItems.filter((i) => i.status === statusFilter);
+  const filteredItems = statusFilter === "all"
+    ? displayItems
+    : displayItems.filter((i) => i.status === statusFilter);
 
   const handleEdit = (resourceId: string) => {
     openEditor(resourceId, type);
@@ -77,7 +91,18 @@ export function ResourceListPage() {
         </div>
 
         <div className="flex items-center gap-3">
-          <label className="text-xs text-muted-foreground">Filter:</label>
+          <div className="relative">
+            <input
+              type="text"
+              value={nameFilter}
+              onChange={(e) => setNameFilter(e.target.value)}
+              placeholder="Search by name..."
+              className="h-9 w-48 rounded-md border border-input bg-transparent pl-3 pr-8 text-sm focus:outline-none focus:ring-1 focus:ring-ring"
+            />
+            {isSearching && (
+              <Loader2 className="absolute right-2 top-1/2 -translate-y-1/2 h-4 w-4 animate-spin text-muted-foreground" />
+            )}
+          </div>
           <Select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
@@ -96,14 +121,14 @@ export function ResourceListPage() {
         items={filteredItems}
         locale={activeLocale}
         onEdit={handleEdit}
-        isLoading={isLoading}
+        isLoading={isLoading || isSearching}
         isEnriching={isEnriching}
       />
 
-      {/* Pagination */}
+      {/* Pagination — hidden when name filter active */}
       <div className="flex items-center justify-between text-sm text-muted-foreground">
-        <span>{items.length} resources loaded</span>
-        <div className="flex gap-2">
+        <span>{filteredItems.length} resources{debouncedNameFilter ? " found" : " loaded"}</span>
+        <div className="flex gap-2">{debouncedNameFilter ? null : <>
           <Button
             size="sm"
             variant="outline"
@@ -122,7 +147,7 @@ export function ResourceListPage() {
             Next
             <ChevronRight className="h-4 w-4" />
           </Button>
-        </div>
+        </>}</div>
       </div>
     </div>
   );

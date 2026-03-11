@@ -21,6 +21,7 @@ import {
   SKIP_KEYS,
   TRANSLATABLE_METAFIELDS,
   METAOBJECT_REF_METAFIELDS,
+  isNonTranslatableValue,
 } from "@/lib/shopify/constants";
 
 function buildBatchTranslatablesQuery(ids: string[]): string {
@@ -71,24 +72,49 @@ export const shopifyDataProvider: DataProvider = {
     const shopifyType = RESOURCE_TYPE_MAP[resource] || resource.toUpperCase();
     const pageSize = pagination?.pageSize || 20;
     const cursor = meta?.cursor;
+    const nameFilter: string = meta?.nameFilter || "";
+    const isThemeTemplate = shopifyType === "ONLINE_STORE_THEME_JSON_TEMPLATE";
 
-    const data = await shopifyGraphQL<{
-      translatableResources: {
-        nodes: TranslatableResource[];
-        pageInfo: { hasNextPage: boolean; endCursor: string | null };
-      };
-    }>(TRANSLATABLE_RESOURCES_QUERY, {
-      resourceType: shopifyType,
-      first: pageSize,
-      after: cursor || null,
-      locale,
-    });
+    let nodes: TranslatableResource[] = [];
+    let lastPageInfo = { hasNextPage: false, endCursor: null as string | null };
 
-    const nodes = data.translatableResources.nodes;
+    if (nameFilter) {
+      // Fetch all pages to enable full search
+      let after: string | null = null;
+      do {
+        const data = await shopifyGraphQL<{
+          translatableResources: {
+            nodes: TranslatableResource[];
+            pageInfo: { hasNextPage: boolean; endCursor: string | null };
+          };
+        }>(TRANSLATABLE_RESOURCES_QUERY, { resourceType: shopifyType, first: 250, after, locale });
+        nodes.push(...data.translatableResources.nodes);
+        lastPageInfo = data.translatableResources.pageInfo;
+        after = lastPageInfo.hasNextPage ? lastPageInfo.endCursor : null;
+      } while (after);
+    } else {
+      const data = await shopifyGraphQL<{
+        translatableResources: {
+          nodes: TranslatableResource[];
+          pageInfo: { hasNextPage: boolean; endCursor: string | null };
+        };
+      }>(TRANSLATABLE_RESOURCES_QUERY, { resourceType: shopifyType, first: pageSize, after: cursor || null, locale });
+      nodes = data.translatableResources.nodes;
+      lastPageInfo = data.translatableResources.pageInfo;
+    }
 
-    const items: ResourceListItem[] = nodes.map((node) => {
-      const relevantContent = node.translatableContent.filter(c => !SKIP_KEYS.has(c.key));
-      const relevantTranslations = node.translations?.filter(t => !SKIP_KEYS.has(t.key)) ?? [];
+    const filteredNodes = nameFilter
+      ? nodes.filter((node) => extractTitle(node).toLowerCase().includes(nameFilter.toLowerCase()))
+      : nodes;
+
+    const items: ResourceListItem[] = filteredNodes.map((node) => {
+      const relevantContent = node.translatableContent.filter(c =>
+        !SKIP_KEYS.has(c.key) && (!isThemeTemplate || !isNonTranslatableValue(c.value))
+      );
+      const relevantKeys = new Set(relevantContent.map(c => c.key));
+      const relevantTranslations = node.translations?.filter(t =>
+        !SKIP_KEYS.has(t.key) && relevantKeys.has(t.key)
+      ) ?? [];
       const totalFields = relevantContent.length;
       const translatedFields = relevantTranslations.length;
       const outdatedFields = relevantTranslations.filter((t) => t.outdated).length;
@@ -106,7 +132,7 @@ export const shopifyDataProvider: DataProvider = {
     return {
       data: items as any,
       total: items.length,
-      pageInfo: data.translatableResources.pageInfo,
+      pageInfo: nameFilter ? { hasNextPage: false, endCursor: null } : lastPageInfo,
     } as any;
   },
 
@@ -218,7 +244,20 @@ export const shopifyDataProvider: DataProvider = {
       { resourceId: String(id), locale }
     );
 
-    return { data: data.translatableResource as any };
+    const result = data.translatableResource;
+
+    // Filter non-translatable values for theme templates
+    if (String(id).includes("/OnlineStoreTheme")) {
+      result.translatableContent = result.translatableContent.filter(
+        c => !isNonTranslatableValue(c.value)
+      );
+      const validKeys = new Set(result.translatableContent.map(c => c.key));
+      if (result.translations) {
+        result.translations = result.translations.filter(t => validKeys.has(t.key));
+      }
+    }
+
+    return { data: result as any };
   },
 
   update: async ({ id, variables }: any) => {

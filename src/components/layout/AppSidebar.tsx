@@ -8,9 +8,11 @@ import {
   Layout,
   Settings,
   Languages,
+  Map,
 } from "lucide-react";
 
 const NAV_ITEMS = [
+  { label: "Site", href: "/sitemap", icon: Map },
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { label: "Products", href: "/resources/products", icon: Package },
   { label: "Collections", href: "/resources/collections", icon: FolderOpen },
