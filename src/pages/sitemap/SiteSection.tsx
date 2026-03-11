@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { InlineStack, Text, ProgressBar, Collapsible, Button } from "@shopify/polaris";
+import { ChevronDownIcon, ChevronRightIcon } from "@shopify/polaris-icons";
 import { SiteRow } from "./SiteRow";
 import { SiteSectionSkeleton } from "./SiteSectionSkeleton";
 import type { ResourceListItem } from "@/lib/shopify/types";
@@ -9,8 +10,8 @@ interface SiteSectionProps {
   resourceType: string;
   items: ResourceListItem[];
   isLoading: boolean;
-  urlPrefix?: string; // e.g. "/collections"
-  urlFn?: (item: ResourceListItem) => string; // override per-item URL
+  urlPrefix?: string;
+  urlFn?: (item: ResourceListItem) => string;
   footer?: React.ReactNode;
 }
 
@@ -35,60 +36,69 @@ export function SiteSection({
   };
 
   return (
-    <div className="border border-border rounded-lg overflow-hidden">
+    <div style={{
+      border: "1px solid var(--p-color-border)",
+      borderRadius: "var(--p-border-radius-300)",
+      overflow: "hidden",
+      background: "var(--p-color-bg-surface)",
+    }}>
       {/* Section header */}
       <button
         onClick={() => setCollapsed((c) => !c)}
-        className="w-full flex items-center gap-3 px-4 py-3 bg-muted/20 hover:bg-muted/30 transition-colors text-left"
+        style={{
+          width: "100%",
+          display: "flex",
+          alignItems: "center",
+          gap: "8px",
+          padding: "10px 16px",
+          background: "var(--p-color-bg-surface-secondary)",
+          border: "none",
+          cursor: "pointer",
+          textAlign: "left",
+        }}
       >
-        {collapsed ? (
-          <ChevronRight className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-        ) : (
-          <ChevronDown className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-        )}
-        <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          {title}
+        <span style={{ color: "var(--p-color-icon-subdued)", flexShrink: 0 }}>
+          {collapsed
+            ? <ChevronRightIcon width={14} height={14} />
+            : <ChevronDownIcon width={14} height={14} />
+          }
         </span>
+        <Text as="span" variant="bodySm" fontWeight="semibold">
+          {title.toUpperCase()}
+        </Text>
         {!isLoading && items.length > 0 && (
           <>
-            <span className="text-xs text-muted-foreground">
-              ({items.length})
-            </span>
-            <div className="flex-1 mx-2">
-              <div className="h-1 bg-muted rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-primary rounded-full transition-all"
-                  style={{ width: `${pct}%` }}
-                />
-              </div>
+            <Text as="span" variant="bodySm" tone="subdued">({items.length})</Text>
+            <div style={{ flex: 1, margin: "0 8px" }}>
+              <ProgressBar progress={pct} size="small" tone="primary" />
             </div>
-            <span className="text-xs text-muted-foreground ml-auto">
-              {complete}/{items.length}
-            </span>
+            <Text as="span" variant="bodySm" tone="subdued">{complete}/{items.length}</Text>
           </>
         )}
       </button>
 
       {/* Rows */}
-      {!collapsed && (
-        <div className="divide-y divide-border/40 px-1 py-1">
-          {isLoading ? (
-            <SiteSectionSkeleton />
-          ) : items.length === 0 ? (
-            <p className="px-4 py-4 text-sm text-muted-foreground">No items found.</p>
-          ) : (
-            items.map((item) => (
+      <Collapsible id={`section-${title}`} open={!collapsed}>
+        {isLoading ? (
+          <SiteSectionSkeleton />
+        ) : items.length === 0 ? (
+          <div style={{ padding: "16px" }}>
+            <Text as="p" tone="subdued">No items found.</Text>
+          </div>
+        ) : (
+          <>
+            {items.map((item) => (
               <SiteRow
                 key={item.resourceId}
                 item={item}
                 resourceType={resourceType}
                 urlPath={getUrl(item)}
               />
-            ))
-          )}
-          {footer && <div className="px-4 py-2">{footer}</div>}
-        </div>
-      )}
+            ))}
+            {footer && <div style={{ padding: "8px 16px" }}>{footer}</div>}
+          </>
+        )}
+      </Collapsible>
     </div>
   );
 }

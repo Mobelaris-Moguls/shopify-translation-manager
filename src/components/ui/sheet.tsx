@@ -1,6 +1,5 @@
 import * as React from "react";
 import { X } from "lucide-react";
-import { cn } from "@/lib/utils";
 
 interface SheetProps {
   open: boolean;
@@ -8,6 +7,13 @@ interface SheetProps {
   children: React.ReactNode;
   size?: "default" | "lg" | "xl" | "full";
 }
+
+const WIDTHS = {
+  default: "480px",
+  lg: "720px",
+  xl: "900px",
+  full: "100%",
+};
 
 export function Sheet({ open, onClose, children, size = "lg" }: SheetProps) {
   React.useEffect(() => {
@@ -20,58 +26,81 @@ export function Sheet({ open, onClose, children, size = "lg" }: SheetProps) {
 
   if (!open) return null;
 
-  const widths = {
-    default: "w-[480px]",
-    lg: "w-[720px]",
-    xl: "w-[900px]",
-    full: "w-full",
-  };
-
   return (
-    <div className="fixed inset-0 z-50 flex">
+    <div style={{ position: "fixed", inset: 0, zIndex: 520, display: "flex" }}>
+      {/* Backdrop */}
       <div
-        className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+        style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.5)" }}
         onClick={onClose}
       />
+      {/* Drawer */}
       <div
-        className={cn(
-          "relative ml-auto h-full overflow-y-auto bg-card shadow-2xl transition-transform",
-          widths[size]
-        )}
+        style={{
+          position: "relative",
+          marginLeft: "auto",
+          height: "100%",
+          overflowY: "auto",
+          width: WIDTHS[size],
+          background: "var(--p-color-bg-surface, #fff)",
+          boxShadow: "var(--p-shadow-modal, -8px 0 32px rgba(0,0,0,0.15))",
+        }}
       >
         {children}
         <button
           onClick={onClose}
-          className="absolute right-4 top-4 rounded-sm opacity-70 hover:opacity-100 focus:outline-none"
+          style={{
+            position: "absolute",
+            top: "16px",
+            right: "16px",
+            background: "none",
+            border: "none",
+            cursor: "pointer",
+            color: "var(--p-color-icon-subdued, #6d7175)",
+            padding: "4px",
+            borderRadius: "4px",
+          }}
+          aria-label="Close"
         >
-          <X className="h-4 w-4" />
+          <X size={18} />
         </button>
       </div>
     </div>
   );
 }
 
-export function SheetHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+export function SheetHeader({ className: _className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn("flex flex-col space-y-1.5 border-b border-border p-6", className)}
+      style={{ borderBottom: "1px solid var(--p-color-border, #e1e3e5)", padding: "20px 24px" }}
       {...props}
     />
   );
 }
 
-export function SheetTitle({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
-  return <h2 className={cn("text-lg font-semibold", className)} {...props} />;
+export function SheetTitle({ className: _className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
+  return (
+    <h2
+      style={{ fontSize: "16px", fontWeight: 600, color: "var(--p-color-text, #202223)", margin: 0 }}
+      {...props}
+    />
+  );
 }
 
-export function SheetContent({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("p-6", className)} {...props} />;
+export function SheetContent({ className: _className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+  return <div style={{ padding: "24px" }} {...props} />;
 }
 
-export function SheetFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+export function SheetFooter({ className: _className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn("border-t border-border p-6 flex items-center justify-end gap-2", className)}
+      style={{
+        borderTop: "1px solid var(--p-color-border, #e1e3e5)",
+        padding: "20px 24px",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "flex-end",
+        gap: "8px",
+      }}
       {...props}
     />
   );

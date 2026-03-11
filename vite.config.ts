@@ -23,6 +23,18 @@ return {
           "X-Shopify-Access-Token": env.VITE_SHOPIFY_ACCESS_TOKEN || "",
         },
       },
+      "/api/gemini": {
+        target: "https://generativelanguage.googleapis.com",
+        changeOrigin: true,
+        configure: (proxy) => {
+          proxy.on("proxyReq", (proxyReq, req) => {
+            const key = req.headers["x-gemini-key"] as string || "";
+            proxyReq.removeHeader("x-gemini-key");
+            proxyReq.path = `/v1beta/models/gemini-3.1-flash-lite-preview:generateContent?key=${key}`;
+          });
+        },
+        rewrite: () => `/v1beta/models/gemini-3.1-flash-lite-preview:generateContent`,
+      },
     },
   },
 };

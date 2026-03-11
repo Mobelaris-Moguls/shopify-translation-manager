@@ -11,6 +11,8 @@
   "dependencies": {
     "@refinedev/core": "^4",
     "@refinedev/react-router-v6": "^4",
+    "@shopify/polaris": "^13.9.5",
+    "@shopify/polaris-icons": "^9.3.1",
     "@tiptap/extension-link": "^2",
     "@tiptap/react": "^2",
     "@tiptap/starter-kit": "^2",

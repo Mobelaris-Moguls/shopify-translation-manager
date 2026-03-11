@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { CheckCircle2, AlertTriangle, XCircle } from "lucide-react";
+import { InlineStack, Badge, Button, Text } from "@shopify/polaris";
 import { useTranslationStore } from "@/store/translationStore";
 import type { ResourceListItem } from "@/lib/shopify/types";
 
@@ -9,20 +9,10 @@ interface SiteRowProps {
   urlPath: string;
 }
 
-function StatusDot({ status }: { status: "complete" | "partial" | "missing" }) {
-  if (status === "complete") {
-    return <CheckCircle2 className="h-4 w-4 text-green-500 shrink-0" />;
-  }
-  if (status === "partial") {
-    return <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0" />;
-  }
-  return <XCircle className="h-4 w-4 text-red-500 shrink-0" />;
-}
-
-function StatusLabel({ status }: { status: "complete" | "partial" | "missing" }) {
-  if (status === "complete") return <span className="text-xs text-green-600">Complete</span>;
-  if (status === "partial") return <span className="text-xs text-amber-600">Partial</span>;
-  return <span className="text-xs text-red-600">Missing</span>;
+function StatusBadge({ status }: { status: "complete" | "partial" | "missing" }) {
+  if (status === "complete") return <Badge tone="success">Complete</Badge>;
+  if (status === "partial") return <Badge tone="warning">Partial</Badge>;
+  return <Badge tone="critical">Missing</Badge>;
 }
 
 export function SiteRow({ item, resourceType, urlPath }: SiteRowProps) {
@@ -37,23 +27,23 @@ export function SiteRow({ item, resourceType, urlPath }: SiteRowProps) {
   };
 
   return (
-    <div className="group flex items-center gap-3 px-4 py-2 hover:bg-muted/30 rounded-md">
-      <span className="w-44 text-sm font-medium truncate">{item.title}</span>
-      <span className="font-mono text-xs bg-muted/40 px-1.5 py-0.5 rounded text-muted-foreground truncate max-w-xs">
-        {urlPath}
-      </span>
-      <div className="ml-auto flex items-center gap-3">
-        <div className="flex items-center gap-1.5">
-          <StatusDot status={item.status} />
-          <StatusLabel status={item.status} />
-        </div>
-        <button
-          onClick={handleTranslate}
-          className="opacity-0 group-hover:opacity-100 transition-opacity text-xs px-2.5 py-1 rounded-md border border-border bg-background hover:bg-accent text-foreground"
-        >
-          Translate
-        </button>
-      </div>
+    <div style={{ padding: "8px 16px", borderBottom: "1px solid var(--p-color-border-subdued)" }}>
+      <InlineStack align="space-between" blockAlign="center">
+        <InlineStack gap="300" blockAlign="center">
+          <div style={{ width: "180px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+            <Text as="span" fontWeight="semibold" variant="bodySm">{item.title}</Text>
+          </div>
+          <Text as="span" variant="bodySm" tone="subdued">
+            <span style={{ fontFamily: "monospace", fontSize: "11px", background: "var(--p-color-bg-surface-secondary)", padding: "2px 6px", borderRadius: "4px" }}>
+              {urlPath}
+            </span>
+          </Text>
+        </InlineStack>
+        <InlineStack gap="300" blockAlign="center">
+          <StatusBadge status={item.status} />
+          <Button size="slim" onClick={handleTranslate}>Translate</Button>
+        </InlineStack>
+      </InlineStack>
     </div>
   );
 }

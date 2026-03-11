@@ -1,14 +1,21 @@
 import { useParams, useNavigate } from "react-router-dom";
 import { useList } from "@refinedev/core";
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useCallback } from "react";
 import { ResourceTable } from "@/components/resources/ResourceTable";
-import { Button } from "@/components/ui/button";
-import { Select } from "@/components/ui/select";
 import { useTranslationStore } from "@/store/translationStore";
 import { useProductEnrichment } from "@/hooks/useProductEnrichment";
 import { getLocaleFlag } from "@/lib/shopify/types";
 import type { ResourceListItem } from "@/lib/shopify/types";
-import { ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
+import {
+  Page,
+  Card,
+  Filters,
+  ChoiceList,
+  Pagination,
+  InlineStack,
+  Text,
+  BlockStack,
+} from "@shopify/polaris";
 
 const RESOURCE_LABELS: Record<string, string> = {
   products: "Products",
@@ -20,13 +27,15 @@ const RESOURCE_LABELS: Record<string, string> = {
 
 const PAGE_SIZE = 20;
 
+type StatusFilter = "missing" | "partial" | "complete";
+
 export function ResourceListPage() {
   const { type = "products" } = useParams<{ type: string }>();
   const navigate = useNavigate();
   const { activeLocale, openEditor } = useTranslationStore();
   const [cursor, setCursor] = useState<string | undefined>();
   const [cursorStack, setCursorStack] = useState<string[]>([]);
-  const [statusFilter, setStatusFilter] = useState<"all" | "missing" | "partial" | "complete">("all");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter[]>([]);
   const [nameFilter, setNameFilter] = useState("");
   const [debouncedNameFilter, setDebouncedNameFilter] = useState("");
 
@@ -53,14 +62,14 @@ export function ResourceListPage() {
   const { enrichedItems, isEnriching } = useProductEnrichment(items, activeLocale, type);
   const displayItems = enrichedItems.length > 0 ? enrichedItems : items;
 
-  const filteredItems = statusFilter === "all"
+  const filteredItems = statusFilter.length === 0
     ? displayItems
-    : displayItems.filter((i) => i.status === statusFilter);
+    : displayItems.filter((i) => statusFilter.includes(i.status as StatusFilter));
 
-  const handleEdit = (resourceId: string) => {
+  const handleEdit = useCallback((resourceId: string) => {
     openEditor(resourceId, type);
     navigate(`/resources/${type}/translate?id=${encodeURIComponent(resourceId)}`);
-  };
+  }, [navigate, openEditor, type]);
 
   const handleNextPage = () => {
     if (pageInfo?.endCursor) {
@@ -76,79 +85,105 @@ export function ResourceListPage() {
     setCursor(prev || undefined);
   };
 
+  const handleFiltersQueryChange = useCallback((value: string) => {
+    setNameFilter(value);
+  }, []);
+
+  const handleFiltersQueryClear = useCallback(() => {
+    setNameFilter("");
+  }, []);
+
+  const handleStatusFilterChange = useCallback((value: string[]) => {
+    setStatusFilter(value as StatusFilter[]);
+  }, []);
+
+  const handleStatusFilterRemove = useCallback(() => {
+    setStatusFilter([]);
+  }, []);
+
+  const handleClearAll = useCallback(() => {
+    setNameFilter("");
+    setStatusFilter([]);
+  }, []);
+
+  const filters = [
+    {
+      key: "status",
+      label: "Status",
+      filter: (
+        <ChoiceList
+          title="Status"
+          titleHidden
+          allowMultiple
+          choices={[
+            { label: "Missing", value: "missing" },
+            { label: "Partial", value: "partial" },
+            { label: "Complete", value: "complete" },
+          ]}
+          selected={statusFilter}
+          onChange={handleStatusFilterChange}
+        />
+      ),
+      shortcut: true,
+    },
+  ];
+
+  const appliedFilters = statusFilter.length > 0
+    ? [{
+        key: "status",
+        label: `Status: ${statusFilter.join(", ")}`,
+        onRemove: handleStatusFilterRemove,
+      }]
+    : [];
+
   return (
-    <div className="space-y-5">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-xl font-bold">{RESOURCE_LABELS[type] ?? type}</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">
-            Translating to:{" "}
-            <span className="font-medium text-foreground">
-              {getLocaleFlag(activeLocale)} {activeLocale.toUpperCase()}
-            </span>
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <div className="relative">
-            <input
-              type="text"
-              value={nameFilter}
-              onChange={(e) => setNameFilter(e.target.value)}
-              placeholder="Search by name..."
-              className="h-9 w-48 rounded-md border border-input bg-transparent pl-3 pr-8 text-sm focus:outline-none focus:ring-1 focus:ring-ring"
+    <Page
+      title={RESOURCE_LABELS[type] ?? type}
+      subtitle={`Translating to: ${getLocaleFlag(activeLocale)} ${activeLocale.toUpperCase()}`}
+    >
+      <BlockStack gap="400">
+        <Card padding="0">
+          <div style={{ padding: "12px 16px 0" }}>
+            <Filters
+              queryValue={nameFilter}
+              queryPlaceholder="Search by name..."
+              filters={filters}
+              appliedFilters={appliedFilters}
+              onQueryChange={handleFiltersQueryChange}
+              onQueryClear={handleFiltersQueryClear}
+              onClearAll={handleClearAll}
+              loading={isSearching}
             />
-            {isSearching && (
-              <Loader2 className="absolute right-2 top-1/2 -translate-y-1/2 h-4 w-4 animate-spin text-muted-foreground" />
-            )}
           </div>
-          <Select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
-            className="w-36 text-sm"
-          >
-            <option value="all">All</option>
-            <option value="missing">Missing</option>
-            <option value="partial">Partial</option>
-            <option value="complete">Complete</option>
-          </Select>
-        </div>
-      </div>
+          <ResourceTable
+            items={filteredItems}
+            locale={activeLocale}
+            onEdit={handleEdit}
+            isLoading={isLoading || isSearching}
+            isEnriching={isEnriching}
+          />
+        </Card>
 
-      {/* Table */}
-      <ResourceTable
-        items={filteredItems}
-        locale={activeLocale}
-        onEdit={handleEdit}
-        isLoading={isLoading || isSearching}
-        isEnriching={isEnriching}
-      />
-
-      {/* Pagination — hidden when name filter active */}
-      <div className="flex items-center justify-between text-sm text-muted-foreground">
-        <span>{filteredItems.length} resources{debouncedNameFilter ? " found" : " loaded"}</span>
-        <div className="flex gap-2">{debouncedNameFilter ? null : <>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={handlePrevPage}
-            disabled={cursorStack.length === 0}
-          >
-            <ChevronLeft className="h-4 w-4" />
-            Prev
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={handleNextPage}
-            disabled={!pageInfo?.hasNextPage}
-          >
-            Next
-            <ChevronRight className="h-4 w-4" />
-          </Button>
-        </>}</div>
-      </div>
-    </div>
+        {/* Pagination */}
+        {!debouncedNameFilter && (
+          <InlineStack align="space-between" blockAlign="center">
+            <Text as="span" variant="bodySm" tone="subdued">
+              {filteredItems.length} resources loaded
+            </Text>
+            <Pagination
+              hasPrevious={cursorStack.length > 0}
+              hasNext={!!pageInfo?.hasNextPage}
+              onPrevious={handlePrevPage}
+              onNext={handleNextPage}
+            />
+          </InlineStack>
+        )}
+        {debouncedNameFilter && (
+          <Text as="p" variant="bodySm" tone="subdued">
+            {filteredItems.length} resources found
+          </Text>
+        )}
+      </BlockStack>
+    </Page>
   );
 }

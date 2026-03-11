@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { Page, BlockStack, Text } from "@shopify/polaris";
 import { useSiteDirectory } from "@/hooks/useSiteDirectory";
 import { useTranslationStore } from "@/store/translationStore";
 import { getLocaleFlag } from "@/lib/shopify/types";
@@ -8,7 +9,7 @@ import { SiteSectionSkeleton } from "./SiteSectionSkeleton";
 import type { ResourceListItem } from "@/lib/shopify/types";
 
 export function SiteDirectoryPage() {
-  const { collections, products, pages, templates, menus, homeTemplate, activeLocale } =
+  const { collections, products, pages, templates, menus, homeTemplate } =
     useSiteDirectory();
   const { activeLocale: locale } = useTranslationStore();
 
@@ -22,83 +23,78 @@ export function SiteDirectoryPage() {
   const productsTotal = products.data?.total;
 
   return (
-    <div className="space-y-5">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-xl font-bold">Site Directory</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">
-            Translating to:{" "}
-            <span className="font-medium text-foreground">
-              {getLocaleFlag(locale)} {locale.toUpperCase()}
-            </span>
-          </p>
-        </div>
-      </div>
-
-      {/* HOME */}
-      <div className="border border-border rounded-lg overflow-hidden">
-        <div className="px-4 py-3 bg-muted/20">
-          <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Home
-          </span>
-        </div>
-        <div className="px-1 py-1">
+    <Page
+      title="Site Directory"
+      subtitle={`Translating to: ${getLocaleFlag(locale)} ${locale.toUpperCase()}`}
+    >
+      <BlockStack gap="400">
+        {/* HOME */}
+        <div style={{
+          border: "1px solid var(--p-color-border)",
+          borderRadius: "var(--p-border-radius-300)",
+          overflow: "hidden",
+          background: "var(--p-color-bg-surface)",
+        }}>
+          <div style={{
+            padding: "10px 16px",
+            background: "var(--p-color-bg-surface-secondary)",
+          }}>
+            <Text as="span" variant="bodySm" fontWeight="semibold">HOME</Text>
+          </div>
           {templates.isLoading ? (
             <SiteSectionSkeleton />
           ) : homeTemplate ? (
             <SiteRow item={{ ...homeTemplate, title: "Home Page" }} resourceType="theme-templates" urlPath="/" />
           ) : (
-            <p className="px-4 py-2 text-sm text-muted-foreground">Home template not found.</p>
+            <div style={{ padding: "16px" }}>
+              <Text as="p" tone="subdued">Home template not found.</Text>
+            </div>
           )}
         </div>
-      </div>
 
-      {/* COLLECTIONS */}
-      <SiteSection
-        title="Collections"
-        resourceType="collections"
-        items={collectionsItems}
-        isLoading={collections.isLoading}
-        urlPrefix="/collections"
-      />
+        {/* COLLECTIONS */}
+        <SiteSection
+          title="Collections"
+          resourceType="collections"
+          items={collectionsItems}
+          isLoading={collections.isLoading}
+          urlPrefix="/collections"
+        />
 
-      {/* PRODUCTS */}
-      <SiteSection
-        title="Products"
-        resourceType="products"
-        items={productsItems}
-        isLoading={products.isLoading}
-        urlPrefix="/products"
-        footer={
-          productsPageInfo?.hasNextPage ? (
-            <Link
-              to="/resources/products"
-              className="text-xs text-muted-foreground hover:text-foreground"
-            >
-              → See all {productsTotal ?? ""} products
-            </Link>
-          ) : undefined
-        }
-      />
+        {/* PRODUCTS */}
+        <SiteSection
+          title="Products"
+          resourceType="products"
+          items={productsItems}
+          isLoading={products.isLoading}
+          urlPrefix="/products"
+          footer={
+            productsPageInfo?.hasNextPage ? (
+              <Link to="/resources/products" style={{ fontSize: "12px", color: "var(--p-color-text-subdued)" }}>
+                → See all {productsTotal ?? ""} products
+              </Link>
+            ) : undefined
+          }
+        />
 
-      {/* PAGES */}
-      <SiteSection
-        title="Pages"
-        resourceType="pages"
-        items={pagesItems}
-        isLoading={pages.isLoading}
-        urlPrefix="/pages"
-      />
+        {/* PAGES */}
+        <SiteSection
+          title="Pages"
+          resourceType="pages"
+          items={pagesItems}
+          isLoading={pages.isLoading}
+          urlPrefix="/pages"
+        />
 
-      {/* NAVIGATION (menus) */}
-      <SiteSection
-        title="Navigation"
-        resourceType="menus"
-        items={menusItems}
-        isLoading={menus.isLoading}
-        urlFn={() => "(navigation)"}
-      />
-    </div>
+        {/* NAVIGATION */}
+        <SiteSection
+          title="Navigation"
+          resourceType="menus"
+          items={menusItems}
+          isLoading={menus.isLoading}
+          urlFn={() => "(navigation)"}
+        />
+      </BlockStack>
+    </Page>
   );
 }

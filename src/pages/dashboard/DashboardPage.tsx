@@ -3,6 +3,15 @@ import { LocaleCoverageCard } from "@/components/dashboard/LocaleCoverageCard";
 import { useTranslationCoverage } from "@/hooks/useTranslationCoverage";
 import { useTranslationStore } from "@/store/translationStore";
 import type { ShopifyLocale } from "@/lib/shopify/types";
+import {
+  Page,
+  Card,
+  BlockStack,
+  DataTable,
+  Badge,
+  SkeletonBodyText,
+  Text,
+} from "@shopify/polaris";
 
 const RESOURCE_TYPES = ["products", "collections", "pages", "theme-templates"] as const;
 
@@ -43,6 +52,11 @@ function useAllCoverage(locale: string) {
   return { byType, combined: { ...combined, percentage }, isLoading };
 }
 
+function CoverageBadge({ percentage }: { percentage: number }) {
+  const tone = percentage >= 80 ? "success" : percentage >= 40 ? "warning" : "critical";
+  return <Badge tone={tone}>{`${percentage}%`}</Badge>;
+}
+
 export function DashboardPage() {
   const activeLocale = useTranslationStore((s) => s.activeLocale);
 
@@ -58,98 +72,65 @@ export function DashboardPage() {
 
   if (localesLoading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="text-muted-foreground text-sm">Loading locales...</div>
-      </div>
+      <Page title="Translation Coverage">
+        <Card>
+          <SkeletonBodyText lines={4} />
+        </Card>
+      </Page>
     );
   }
 
+  const tableRows = RESOURCE_TYPES.map((type) => {
+    const { stats, isLoading: typeLoading } = byType[type];
+    if (typeLoading) {
+      return [RESOURCE_LABELS[type], "...", "...", "...", "...", <Text as="span" tone="subdued" key="loading">Loading...</Text>];
+    }
+    return [
+      RESOURCE_LABELS[type],
+      String(stats.total),
+      String(stats.complete),
+      String(stats.partial),
+      String(stats.missing),
+      <CoverageBadge key={type} percentage={stats.percentage} />,
+    ];
+  });
+
   return (
-    <div className="space-y-8">
-      {/* Header */}
-      <div>
-        <h1 className="text-2xl font-bold">Translation Coverage</h1>
-        <p className="text-muted-foreground text-sm mt-1">
-          Overview for <strong>{localeName}</strong> ({activeLocale}) — switch locale in the dropdown above
-        </p>
-      </div>
-
-      {/* Summary card */}
-      <div className="max-w-sm">
-        {coverageLoading ? (
-          <div className="rounded-lg border border-border bg-card p-4 animate-pulse h-[88px]" />
-        ) : (
-          <LocaleCoverageCard
-            locale={activeLocale}
-            localeName={localeName}
-            percentage={combined.percentage}
-            total={combined.total}
-            complete={combined.complete}
-            missing={combined.missing}
-          />
-        )}
-      </div>
-
-      {/* Resource type table */}
-      <div>
-        <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wide mb-3">
-          Resource Types
-        </h2>
-        <div className="rounded-lg border border-border overflow-hidden">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-border bg-muted/30">
-                <th className="text-left p-4 font-medium text-muted-foreground">Resource</th>
-                <th className="text-center p-4 font-medium text-muted-foreground">Items</th>
-                <th className="text-center p-4 font-medium text-muted-foreground">Complete</th>
-                <th className="text-center p-4 font-medium text-muted-foreground">Partial</th>
-                <th className="text-center p-4 font-medium text-muted-foreground">Missing</th>
-                <th className="text-center p-4 font-medium text-muted-foreground">Coverage</th>
-              </tr>
-            </thead>
-            <tbody>
-              {RESOURCE_TYPES.map((type) => {
-                const { stats, isLoading: typeLoading } = byType[type];
-                return (
-                  <tr key={type} className="border-b border-border last:border-0 hover:bg-muted/20">
-                    <td className="p-4 font-medium">{RESOURCE_LABELS[type]}</td>
-                    {typeLoading ? (
-                      <td colSpan={5} className="p-4 text-center">
-                        <span className="text-muted-foreground text-xs animate-pulse">Loading...</span>
-                      </td>
-                    ) : (
-                      <>
-                        <td className="p-4 text-center font-mono text-xs">{stats.total}</td>
-                        <td className="p-4 text-center font-mono text-xs text-teal-400">{stats.complete}</td>
-                        <td className="p-4 text-center font-mono text-xs text-amber-400">{stats.partial}</td>
-                        <td className="p-4 text-center font-mono text-xs text-red-400">{stats.missing}</td>
-                        <td className="p-4 text-center">
-                          <CoverageBadge percentage={stats.percentage} />
-                        </td>
-                      </>
-                    )}
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+    <Page
+      title="Translation Coverage"
+      subtitle={`Overview for ${localeName} (${activeLocale}) — switch locale in the dropdown above`}
+    >
+      <BlockStack gap="500">
+        {/* Summary card */}
+        <div style={{ maxWidth: "360px" }}>
+          {coverageLoading ? (
+            <Card>
+              <SkeletonBodyText lines={3} />
+            </Card>
+          ) : (
+            <LocaleCoverageCard
+              locale={activeLocale}
+              localeName={localeName}
+              percentage={combined.percentage}
+              total={combined.total}
+              complete={combined.complete}
+              missing={combined.missing}
+            />
+          )}
         </div>
-      </div>
-    </div>
-  );
-}
 
-function CoverageBadge({ percentage }: { percentage: number }) {
-  const color =
-    percentage >= 80
-      ? "text-teal-400 bg-teal-400/10"
-      : percentage >= 40
-        ? "text-amber-400 bg-amber-400/10"
-        : "text-red-400 bg-red-400/10";
-
-  return (
-    <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-semibold ${color}`}>
-      {percentage}%
-    </span>
+        {/* Resource breakdown table */}
+        <Card>
+          <BlockStack gap="300">
+            <Text as="h2" variant="headingMd">Resource Types</Text>
+            <DataTable
+              columnContentTypes={["text", "numeric", "numeric", "numeric", "numeric", "text"]}
+              headings={["Resource", "Items", "Complete", "Partial", "Missing", "Coverage"]}
+              rows={tableRows}
+            />
+          </BlockStack>
+        </Card>
+      </BlockStack>
+    </Page>
   );
 }
